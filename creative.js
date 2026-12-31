@@ -27,6 +27,8 @@ function creativeMenu() {
   openModal(`<div class="creative" style="display:contents"><h2>Creative menu</h2>
     <h3>Coins · 🪙${S.coins}</h3>
     <div class="row">${[1000, 10000, 100000].map(n => `<button class="btn" data-act="addcoins" data-n="${n}">+${n}</button>`).join('')}</div>
+    <h3>Tokens · 🎟️${S.tokens}</h3>
+    <div class="row">${[10, 100].map(n => `<button class="btn" data-act="addtokens" data-n="${n}">+${n}</button>`).join('')}</div>
     <h3>Packs</h3>
     <div class="row">${PACKS.map(p => `<button class="btn alt" data-act="addpack" data-id="${p.id}">${p.name} (${S.packs[p.id] || 0})</button>`).join('')}</div>
     <h3>XP potions</h3>
@@ -50,6 +52,7 @@ Object.assign(actions, {
   creative: creativeMenu,
   pick: creative(d => { make[d.key] = d.key === 'stars' || d.key === 'count' ? Number(d.value) : d.value; }),
   addcoins: creative(d => { S.coins = Math.min(1000000000, S.coins + Number(d.n)); }),
+  addtokens: creative(d => { S.tokens += Number(d.n); }),
   addpack: creative(d => { S.packs[d.id] = (S.packs[d.id] || 0) + 1; toast(`${packById(d.id).name} added`); }),
   addpotion: creative(d => { S.potions[d.id] += 10; }),
   addcard: creative(d => {

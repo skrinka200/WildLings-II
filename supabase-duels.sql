@@ -13,7 +13,7 @@ create table if not exists public.duels (
   created_at timestamptz not null default now()
 );
 -- moves of the turn based duel: one letter per round
--- a = attack, d = defend, s = ability, b = break, f = focus, 0-2 = switch to that card
+-- a = attack, d = defend, s = ability, b = break, f = focus, 0-5 = switch to that card
 alter table public.duels add column if not exists host_moves text not null default '';
 alter table public.duels add column if not exists guest_moves text not null default '';
 alter table public.duels add column if not exists quit smallint;
@@ -24,7 +24,7 @@ revoke all on public.duels from anon, authenticated;
 create or replace function public.duel_check_team(p_team jsonb) returns void
 language plpgsql immutable set search_path = public as $$
 begin
-  if p_team is null or jsonb_typeof(p_team) <> 'array' or jsonb_array_length(p_team) not between 1 and 3
+  if p_team is null or jsonb_typeof(p_team) <> 'array' or jsonb_array_length(p_team) not between 1 and 6
      or length(p_team::text) > 1000 then
     raise exception 'Invalid team';
   end if;
@@ -90,7 +90,7 @@ create or replace function public.duel_move(p_code text, p_round integer, p_move
 language plpgsql security definer set search_path = public as $$
 declare d public.duels%rowtype;
 begin
-  if p_move is null or p_move not in ('a', 'd', 's', 'b', 'f', '0', '1', '2') then raise exception 'Invalid move'; end if;
+  if p_move is null or p_move not in ('a', 'd', 's', 'b', 'f', '0', '1', '2', '3', '4', '5') then raise exception 'Invalid move'; end if;
   select * into d from public.duels
     where code = upper(p_code) and guest_id is not null and auth.uid() in (host_id, guest_id) for update;
   if not found then raise exception 'Room not found'; end if;

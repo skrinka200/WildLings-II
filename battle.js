@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- battle rules, shared by battle routes and friend duels ---------- */
 const ENERGY_MAX = 4;
-const RULES = 2; // both players of a duel need the same rules
+const RULES = 3; // both players of a duel need the same rules
 const FATIGUE_ROUND = 25;
 const MOVES = {
   attack:  {code:'a', icon:'⚔️', name:'Attack',  cost:0, gain:1, mult:1,   hint:'+1 ⚡'},
@@ -253,7 +253,9 @@ function fight(i) {
   function finish() {
     const won = finalWinner(b) === 0;
     const coins = won ? A.coins : 10, xp = won ? A.xp : Math.round(A.xp / 6);
+    const tokens = won ? tokenReward(A) : 0;
     S.coins += coins;
+    S.tokens += tokens;
     S.stats[won ? 'wins' : 'losses']++;
     const dropped = won && A.vault && Math.random() < VAULT_CHANCE;
     if (dropped) S.packs.vault = (S.packs.vault || 0) + 1;
@@ -267,7 +269,7 @@ function fight(i) {
     save();
     sfx(dropped ? 'legend' : won ? 'win' : 'lose');
     clearControls();
-    $('#log').innerHTML = `<h2>${won ? '🏆 Victory!' : '💀 Defeat'}</h2>+🪙${coins} · +${xp} XP${ups.length ? '<br>⬆️ ' + ups.join(', ') : ''}${dropped ? '<div class="vault-drop">🎉 You got the Worldbreaker Vault with 100 cards! Open it in your inventory.</div>' : ''}`;
+    $('#log').innerHTML = `<h2>${won ? '🏆 Victory!' : '💀 Defeat'}</h2>+🪙${coins} · +${xp} XP${tokens ? ` · +🎟️${tokens}` : ''}${ups.length ? '<br>⬆️ ' + ups.join(', ') : ''}${dropped ? '<div class="vault-drop">🎉 You got the Worldbreaker Vault with 100 cards! Open it in your inventory.</div>' : ''}`;
     $('#bbtn').innerHTML = `<button class="btn" data-fight="${i}">Fight again</button><button class="btn alt" data-act="close">Close</button>`;
   }
   ready();

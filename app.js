@@ -1,6 +1,14 @@
 'use strict';
 const KEY = 'wildlings-save-v1';
 const MAX_LEVEL = 999;
+/* ---------- tokens and upgrades ---------- */
+// Tokens are earned by winning battles and buy extra team slots and opening several packs at once.
+const BASE_SLOTS = 3, MAX_SLOTS = 6;
+const SLOT_PRICES = {4: 15, 5: 35, 6: 70};          // tokens for the 4th, 5th and 6th slot
+const MULTI_STEPS = [1, 3, 5, 10];                   // packs opened in one go
+const MULTI_PRICES = {3: 10, 5: 30, 10: 60};
+const TOKEN_COINS = 1000;                            // coin price of one token in the shop
+const GIFT_TOKENS = 3;
 const MAX_STARS = 3, MERGE_COUNT = 3, STAR_BONUS = 0.2;
 const starsOf = c => Math.min(MAX_STARS, Math.max(0, Math.floor(Number(c.stars) || 0)));
 const starText = c => '★'.repeat(starsOf(c));
@@ -81,7 +89,7 @@ function sfx(name) {
 
 /* ---------- save ---------- */
 function freshSave() {
-  return {name:'Trainer', avatar:'nature0', coins:300, packs:{basic:2}, cards:[], seen:[], team:[],
+  return {name:'Trainer', avatar:'nature0', coins:300, tokens:0, slots:BASE_SLOTS, multi:1, packs:{basic:2}, cards:[], seen:[], team:[],
     nextId:1, potions:{small:0, medium:0, large:0}, lastGift:'', sound:true, theme:'light', tradeKnownCoins:null, duelCode:'', stats:{opened:0, wins:0, losses:0, pvpWins:0, pvpLosses:0}};
 }
 function cleanSave(raw) {
@@ -92,7 +100,10 @@ function cleanSave(raw) {
   s.coins = Math.max(0, Number(s.coins) || 0);
   s.potions = Object.fromEntries(POTIONS.map(p => [p.id, Math.max(0, Math.floor(Number(s.potions?.[p.id]) || 0))]));
   s.tradeKnownCoins = s.tradeKnownCoins == null || !Number.isFinite(Number(s.tradeKnownCoins)) ? null : Math.max(0, Number(s.tradeKnownCoins));
-  s.team = (Array.isArray(s.team) ? s.team : []).filter(id => s.cards.some(c => c.id === id)).slice(0, 3);
+  s.tokens = Math.max(0, Math.floor(Number(s.tokens) || 0));
+  s.slots = Math.min(MAX_SLOTS, Math.max(BASE_SLOTS, Math.floor(Number(s.slots) || BASE_SLOTS)));
+  s.multi = MULTI_STEPS.includes(s.multi) ? s.multi : 1;
+  s.team = (Array.isArray(s.team) ? s.team : []).filter(id => s.cards.some(c => c.id === id)).slice(0, s.slots);
   return s;
 }
 let S;
@@ -139,6 +150,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast('Could not save the game in this browser'); }
   $('#coins').textContent = S.coins;
+  $('#tokens').textContent = S.tokens;
 }
 
 /* ---------- card maths ---------- */
@@ -227,7 +239,7 @@ function tileHTML(c, extra = '') {
   </button>`;
 }
 const PAGE_SIZE = 24, COLLECTION_SIZE = 40;
-const pages = {inv: 0, team: 0, trade: 0, col: 0, merge: 0, bundle: 0};
+const pages = {inv: 0, team: 0, trade: 0, col: 0, merge: 0, bundle: 0, pull: 0};
 // Returns the items of the current page and the page buttons for them.
 function paginate(key, list, size = PAGE_SIZE) {
   const count = Math.max(1, Math.ceil(list.length / size));
@@ -317,8 +329,14 @@ const screens = {
   shop() {
     const ready = S.lastGift !== new Date().toDateString();
     return `<h2>Shop</h2>
-      <div class="hero"><span class="hero-ico">🎁</span><div><b>Daily gift</b><small>150 coins and a Meadow Pack</small></div>
+      <div class="hero"><span class="hero-ico">🎁</span><div><b>Daily gift</b><small>150 coins, ${GIFT_TOKENS} tokens and a Meadow Pack</small></div>
         <button class="btn" data-act="gift" ${ready ? '' : 'disabled'}>${ready ? 'Claim' : 'Tomorrow'}</button></div>
+      <h3>Tokens and upgrades <span class="muted">🎟️ ${S.tokens}</span></h3>
+      <p class="muted">Win battles to earn tokens.</p>
+      <div class="shop">${upgradePanel('slot')}${upgradePanel('multi')}
+        <div class="panel product"><div class="upgrade-ico">🎟️</div><b class="product-name">Token</b><div class="muted">Trade coins for tokens</div>
+          <button class="btn" data-buytoken="1" ${S.coins >= TOKEN_COINS ? '' : 'disabled'}>Buy 1 · 🪙${TOKEN_COINS}</button>
+          <button class="btn alt" data-buytoken="10" ${S.coins >= TOKEN_COINS * 10 ? '' : 'disabled'}>Buy 10 · 🪙${TOKEN_COINS * 10}</button></div></div>
       <p class="muted restock">New stock in <b id="restock">${restockText()}</b></p>
       <h3>XP potions</h3>
       <div class="shop">${POTIONS.map(p => `<div class="panel product">
@@ -353,11 +371,12 @@ const screens = {
   battle() {
     const team = S.team.map(id => S.cards.find(c => c.id === id));
     return `<h2>Battle</h2>
-      <div class="panel squad"><div class="squad-head"><b>Your team <span class="muted">${team.length}/3</span></b>
+      <div class="panel squad"><div class="squad-head"><b>Your team <span class="muted">${team.length}/${S.slots}</span></b>
         <button class="link" data-act="best">Best team</button></div>
-        <div class="team">${[0,1,2].map(i => team[i]
+        <div class="team">${Array.from({length: S.slots}, (_, i) => team[i]
           ? `<button data-act="pickteam">${cardHTML(team[i])}</button>`
-          : '<button class="empty-card" data-act="pickteam" aria-label="Choose card">+</button>').join('')}</div>
+          : '<button class="empty-card" data-act="pickteam" aria-label="Choose card">+</button>').join('')}
+          ${nextSlot() ? `<button class="empty-card locked-slot" data-upgrade="slot" aria-label="Buy slot ${nextSlot()} for ${SLOT_PRICES[nextSlot()]} tokens"><span>🔒</span><small>🎟️ ${SLOT_PRICES[nextSlot()]}</small></button>` : ''}</div>
         <button class="btn alt wide" data-act="pickteam">Choose team</button>
         <p class="muted">Winners earn coins, and your cards earn XP and level up.</p></div>
       ${typeof duelPanel === 'function' ? duelPanel() : ''}
@@ -367,7 +386,7 @@ const screens = {
         return `<div class="route ${a.boss ? 'boss' : ''}"><span class="route-ico">${a.name.slice(0, gap)}</span>
           <div class="route-info"><b>${a.name.slice(gap + 1)}${a.boss ? ' <em>Boss</em>' : ''}</b>
           <small>${a.boss ? 'Boss duel' : `${a.size} opponents`} · Lv ${a.lvl[0]}–${a.lvl[1]}</small>
-          <small class="reward">🪙${a.coins} · ${a.xp} XP</small>${a.vault ? `<small class="reward">🎁 ${VAULT_CHANCE * 100}% drop: 100-card pack</small>` : ''}</div>
+          <small class="reward">🪙${a.coins} · ${a.xp} XP · 🎟️${tokenReward(a)}</small>${a.vault ? `<small class="reward">🎁 ${VAULT_CHANCE * 100}% drop: 100-card pack</small>` : ''}</div>
           <button class="btn" data-fight="${i}" ${team.length ? '' : 'disabled'}>Fight</button></div>`;
       }).join('')}</div>
       <h3>Element strengths <span class="muted">1.5× damage</span></h3>
@@ -405,6 +424,30 @@ function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#view').innerHTML = `<div class="page">${screens[tab]()}</div>`;
   $('#coins').textContent = S.coins;
+  $('#tokens').textContent = S.tokens;
+}
+
+/* ---------- upgrades ---------- */
+const nextSlot = () => S.slots < MAX_SLOTS ? S.slots + 1 : null;
+const nextMulti = () => MULTI_STEPS.find(n => n > S.multi) || null;
+function buyUpgrade(kind) {
+  const next = kind === 'slot' ? nextSlot() : nextMulti();
+  if (!next) return;
+  const price = (kind === 'slot' ? SLOT_PRICES : MULTI_PRICES)[next];
+  if (S.tokens < price) return toast(`You need ${price - S.tokens} more tokens. Win battles to earn them.`);
+  S.tokens -= price;
+  if (kind === 'slot') S.slots = next; else S.multi = next;
+  sfx('win'); save(); render();
+  toast(kind === 'slot' ? `Your team now has ${next} slots` : `You can now open ${next} packs at once`);
+}
+function upgradePanel(kind) {
+  const slot = kind === 'slot', next = slot ? nextSlot() : nextMulti();
+  const price = next && (slot ? SLOT_PRICES : MULTI_PRICES)[next];
+  return `<div class="panel product"><div class="upgrade-ico">${slot ? '⚔️' : '📦'}</div>
+    <b class="product-name">${slot ? 'Battle slot' : 'Multi open'}</b>
+    <div class="muted">${slot ? `Team: ${S.slots} of ${MAX_SLOTS} slots` : `Now: ${S.multi} ${S.multi === 1 ? 'pack' : 'packs'} at once`}</div>
+    ${next ? `<button class="btn" data-upgrade="${kind}" ${S.tokens >= price ? '' : 'disabled'}>${slot ? `Slot ${next}` : `${next} packs`} · 🎟️${price}</button>`
+      : '<button class="btn" disabled>Maximum</button>'}</div>`;
 }
 
 /* ---------- packs ---------- */
@@ -412,14 +455,24 @@ function showPack(id) {
   const p = packById(id);
   openModal(`<h2>${p.name}</h2><img class="big" style="width:180px" src="${packArt(p)}" alt="">
     <div>${p.cards} cards · you have ${S.packs[id]}</div>
-    <div class="row center"><button class="btn" data-open="${id}">Open</button><button class="btn alt" data-act="close">Close</button></div>`);
+    <div class="row center">${openButtons(id, 'Open')}<button class="btn alt" data-act="close">Close</button></div>
+    ${nextMulti() ? `<small class="muted">Open ${nextMulti()} packs at once: buy the upgrade in the Shop for 🎟️${MULTI_PRICES[nextMulti()]}.</small>` : ''}`);
+}
+// One button for a single pack and one for every unlocked batch size the player can fill.
+function openButtons(id, single) {
+  const most = Math.min(S.multi, S.packs[id] || 0);
+  if (!most) return '';
+  const sizes = [...new Set([...MULTI_STEPS.filter(n => n > 1 && n <= most), most])].filter(n => n > 1);
+  return `<button class="btn" data-open="${id}">${single}</button>` +
+    sizes.map(n => `<button class="btn" data-open="${id}" data-count="${n}">Open ${n}×</button>`).join('');
 }
 let pulled = [], shown = 0;
-function openPack(id) {
+function openPack(id, count = 1) {
   const p = packById(id);
+  const packs = Math.max(1, Math.min(count, S.multi, S.packs[id] || 0));
   if (!(S.packs[id] > 0)) return;
-  S.packs[id]--; S.stats.opened++;
-  pulled = Array.from({length: p.cards}, () => {
+  S.packs[id] -= packs; S.stats.opened += packs;
+  pulled = Array.from({length: p.cards * packs}, () => {
     const sp = randomSpecies(pickRarity(p.odds), p.els);
     const c = {id: S.nextId++, sp: sp.id, lvl: rnd(p.lvl[0], p.lvl[1]), xp: 0, finish: rollFinish(p)};
     c.isNew = !S.seen.includes(sp.id);
@@ -433,7 +486,18 @@ function openPack(id) {
   openModal(`<div class="opening"><img src="${packArt(p)}" alt="Opening pack"></div>`);
   setTimeout(() => { const o = $('.opening'); if (o) { o.classList.add('tear'); sfx('tear'); } }, 600);
   const run = ++battleRun;
-  setTimeout(() => { if (run === battleRun) revealNext(id); }, 1150);
+  // several packs skip the one-by-one reveal and go straight to the results, best cards first
+  if (packs > 1) {
+    pulled.sort((a, b) => byId(b.sp).rarity - byId(a.sp).rarity || power(b) - power(a));
+    pages.pull = 0;
+  }
+  setTimeout(() => {
+    if (run !== battleRun) return;
+    if (packs === 1) return revealNext(id);
+    summary(id);
+    const best = byId(pulled[0].sp).rarity;
+    sfx(best === 4 ? 'legend' : best >= 2 ? 'rare' : 'flip');
+  }, 1150);
 }
 function revealNext(packId) {
   const c = pulled[shown++];
@@ -455,9 +519,16 @@ function revealNext(packId) {
   const at = shown;
   if (r >= 2) setTimeout(() => { if (at === shown && $('.pull')) sfx(r === 4 ? 'legend' : 'rare'); }, (delay + 0.3) * 1000);
 }
+let summaryPack = '';
 function summary(packId) {
-  openModal(`<h2>Your new cards</h2><div class="result">${pulled.map(cardHTML).join('')}</div>
-    <div class="row center">${S.packs[packId] > 0 ? `<button class="btn" data-open="${packId}">Open another (${S.packs[packId]})</button>` : ''}
+  summaryPack = packId;
+  const view = paginate('pull', pulled);
+  const counts = RARITIES.map((R, i) => [R, pulled.filter(c => byId(c.sp).rarity === i).length]).filter(([, n]) => n);
+  const fresh = pulled.filter(c => c.isNew).length;
+  openModal(`<h2>Your new cards</h2>
+    <div class="muted">${pulled.length} cards${fresh ? ` · <b>${fresh} new</b>` : ''} · ${counts.map(([R, n]) => `<span style="color:${R.color}">★</span> ${n} ${R.name}`).join(' · ')}</div>
+    <div class="result">${view.items.map(cardHTML).join('')}</div>${view.pager}
+    <div class="row center">${openButtons(packId, `Open another (${S.packs[packId]})`)}
     <button class="btn alt" data-act="close">Done</button></div>`);
 }
 
@@ -670,10 +741,12 @@ const ARENAS = [
   {name:'♾️ Infinity Tower',   lvl:[500,600], odds:[0,0,0,0,100], size:5, coins:10000, xp:12000},
   {name:'👹 Final Overlord',   lvl:[900,999], odds:[0,0,0,0,100], size:1, coins:20000, xp:25000, boss:true}
 ];
+// Tokens for one win: stronger routes pay more, bosses pay two extra.
+const tokenReward = a => (a.lvl[1] <= 15 ? 1 : a.lvl[1] <= 36 ? 2 : a.lvl[1] <= 50 ? 3 : 4) + (a.boss ? 2 : 0);
 function teamPicker() {
   const list = S.cards.slice().sort((a, b) => power(b) - power(a));
   const view = paginate('team', list);
-  openModal(`<h2>Choose team (${S.team.length}/3)</h2>
+  openModal(`<h2>Choose team (${S.team.length}/${S.slots})</h2>
     ${list.length ? `<div class="tiles">${view.items.map(c => tileHTML(c, S.team.includes(c.id) ? 'picked' : '')).join('')}</div>${view.pager}`
       : '<p>You have no cards yet. Open a pack first.</p>'}
     <button class="btn" data-act="close">Done</button>`);
@@ -886,8 +959,8 @@ const actions = {
   gift() {
     const today = new Date().toDateString();
     if (S.lastGift === today) return;
-    S.lastGift = today; S.coins += 150; S.packs.basic = (S.packs.basic || 0) + 1;
-    save(); render(); toast('Gift claimed: 150 coins and a Meadow Pack');
+    S.lastGift = today; S.coins += 150; S.tokens += GIFT_TOKENS; S.packs.basic = (S.packs.basic || 0) + 1;
+    save(); render(); toast(`Gift claimed: 150 coins, ${GIFT_TOKENS} tokens and a Meadow Pack`);
   },
   sortmenu() { sortOpen = !sortOpen; render(); },
   sound() { S.sound = !S.sound; save(); settings(); sfx('coin'); },
@@ -908,7 +981,7 @@ const actions = {
   mergeall: mergeAll,
   pickteam() { pages.team = 0; teamPicker(); },
   best() {
-    S.team = S.cards.slice().sort((a, b) => power(b) - power(a)).slice(0, 3).map(c => c.id);
+    S.team = S.cards.slice().sort((a, b) => power(b) - power(a)).slice(0, S.slots).map(c => c.id);
     save(); render();
     if (!S.team.length) toast('Open a pack first');
   },
@@ -976,6 +1049,7 @@ document.addEventListener('click', e => {
     else if (key === 'merge') { mergeList(); $('#modal').scrollTop = 0; }
     else if (key === 'trade') { tradePicker(); $('#modal').scrollTop = 0; }
     else if (key === 'bundle') { bundlePicker(); $('#modal').scrollTop = 0; }
+    else if (key === 'pull') { summary(summaryPack); $('#modal').scrollTop = 0; }
     else {
       render();
       const list = $(key === 'col' ? '#view .grid' : '#view .filters');
@@ -985,7 +1059,14 @@ document.addEventListener('click', e => {
   else if (d.sort) { sort = d.sort; sortOpen = false; pages.inv = 0; render(); }
   else if (d.filter) { filter = d.filter; pages.inv = 0; render(); }
   else if (d.pack) showPack(d.pack);
-  else if (d.open) openPack(d.open);
+  else if (d.open) openPack(d.open, Number(d.count) || 1);
+  else if (d.upgrade) buyUpgrade(d.upgrade);
+  else if (d.buytoken) {
+    const n = Number(d.buytoken);
+    if (S.coins < TOKEN_COINS * n) return;
+    S.coins -= TOKEN_COINS * n; S.tokens += n;
+    sfx('coin'); save(); render(); toast(`Bought ${n} ${n === 1 ? 'token' : 'tokens'}`);
+  }
   else if (d.marketcard) submitTradeListing(d.marketcard);
   else if (d.marketpackid) submitPackListing(d.marketpackid);
   else if (d.showset) showSet(d.showset);
@@ -1025,7 +1106,7 @@ document.addEventListener('click', e => {
   else if (d.team) {
     const id = Number(d.team), at = S.team.indexOf(id);
     if (at >= 0) S.team.splice(at, 1);
-    else if (S.team.length < 3) S.team.push(id);
+    else if (S.team.length < S.slots) S.team.push(id);
     else return toast('The team is full. Tap a selected card to remove it.');
     save(); teamPicker();
   }

@@ -12,7 +12,7 @@ function seeded(seed) {
   };
 }
 // The whole fight is rebuilt from the seed and the moves of both players.
-const moveFromCode = code => /[0-2]/.test(code) ? 'switch' + code : Object.keys(MOVES).find(k => MOVES[k].code === code) || 'attack';
+const moveFromCode = code => /^[0-5]$/.test(code) ? 'switch' + code : Object.keys(MOVES).find(k => MOVES[k].code === code) || 'attack';
 const codeFromMove = move => move.startsWith('switch') ? move.slice(6) : MOVES[move].code;
 function duelState(duel) {
   const random = seeded(duel.seed);
@@ -35,14 +35,14 @@ async function duelCall(name, args) {
 }
 function duelError(error) {
   const msg = error?.message || String(error);
-  if (/invalid move/i.test(msg)) return 'V Supabase spusť znovu soubor supabase-duels.sql v SQL Editoru.';
+  if (/invalid (move|team)/i.test(msg)) return 'V Supabase spusť znovu soubor supabase-duels.sql v SQL Editoru.';
   if (/anonymous|sign.?ups.*disabled/i.test(msg)) return 'Supabase: zapni Anonymous sign-ins v Authentication → Providers.';
   if (/function|schema cache|relation|does not exist/i.test(msg)) return 'V Supabase ještě spusť soubor supabase-duels.sql v SQL Editoru.';
   return msg;
 }
 const duelTeam = () => S.team.map(id => S.cards.find(c => c.id === id)).filter(Boolean)
   .map(c => ({sp: c.sp, lvl: c.lvl, finish: c.finish, stars: starsOf(c), v: RULES}));
-const validTeam = team => Array.isArray(team) && team.length > 0 && team.length <= 3 &&
+const validTeam = team => Array.isArray(team) && team.length > 0 && team.length <= MAX_SLOTS &&
   team.every(c => c.v === RULES && byId(c.sp) && FINISHES[c.finish] && c.lvl >= 1 && c.lvl <= MAX_LEVEL);
 
 function duelPanel() {
