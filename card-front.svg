@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" preserveAspectRatio="none">
+  <defs>
+    <pattern id="lines" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M-3 3 3 -3 M0 12 12 0 M9 15 15 9" fill="none" stroke="#fff9db" stroke-opacity=".23" stroke-width=".7"/>
+      <circle cx="7" cy="7" r=".65" fill="#192d26" fill-opacity=".26"/>
+    </pattern>
+    <g id="corner" fill="none" stroke="#fff1ba" stroke-width="1.25" stroke-linecap="round">
+      <path d="M0 26 Q13 22 12 11 Q9 4 3 8 Q0 12 5 15 Q10 18 12 11 M12 11 Q20 16 26 3 M4 27 Q14 26 19 18 M18 5 Q23 10 29 1"/>
+      <path d="M3 32 7 27 10 31 6 36Z M29 3 33 0 37 3 32 6Z" fill="#fff1ba" stroke-width=".6"/>
+    </g>
+  </defs>
+  <rect x="4" y="4" width="242" height="342" rx="14" fill="url(#lines)" opacity=".55"/>
+  <rect x="3" y="3" width="244" height="344" rx="14" fill="none" stroke="#193329" stroke-opacity=".6" stroke-width="1.6"/>
+  <rect x="6" y="6" width="238" height="338" rx="12" fill="none" stroke="#fff2bb" stroke-opacity=".85" stroke-width="1.2"/>
+  <rect x="10" y="10" width="230" height="330" rx="9" fill="none" stroke="#fff2bb" stroke-opacity=".65" stroke-width=".65" stroke-dasharray="2 3"/>
+  <use href="#corner" transform="translate(11 11)"/><use href="#corner" transform="translate(239 11) scale(-1 1)"/>
+  <use href="#corner" transform="translate(11 339) scale(1 -1)"/><use href="#corner" transform="translate(239 339) scale(-1 -1)"/>
+  <path d="M11 68 V282 M239 68 V282" stroke="#fff2bb" stroke-opacity=".7" stroke-width="1"/>
+</svg>

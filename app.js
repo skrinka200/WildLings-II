@@ -534,24 +534,8 @@ function summary(packId) {
 
 /* ---------- card detail ---------- */
 /* ---------- 3D card ---------- */
-// The back of every card: an original pattern with a paw in the middle.
-const CARD_BACK = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
-  <defs>
-    <radialGradient id="g" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#3fae5f"/><stop offset="1" stop-color="#0f3a26"/></radialGradient>
-    <pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M14 2 26 14 14 26 2 14Z" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.5"/>
-      <circle cx="14" cy="14" r="2" fill="#ffe27a" fill-opacity=".35"/></pattern>
-  </defs>
-  <rect width="250" height="350" fill="url(#g)"/><rect width="250" height="350" fill="url(#p)"/>
-  <rect x="9" y="9" width="232" height="332" rx="12" fill="none" stroke="#f2c14e" stroke-width="5"/>
-  <rect x="19" y="19" width="212" height="312" rx="8" fill="none" stroke="#f2c14e" stroke-width="1.5"/>
-  <circle cx="125" cy="165" r="68" fill="#14482f" stroke="#f2c14e" stroke-width="5"/>
-  <circle cx="125" cy="165" r="57" fill="none" stroke="#f2c14e" stroke-width="1.5" stroke-dasharray="3 6"/>
-  <g fill="#ffe27a"><ellipse cx="125" cy="188" rx="27" ry="21"/><ellipse cx="90" cy="163" rx="10" ry="14" transform="rotate(-25 90 163)"/>
-    <ellipse cx="110" cy="138" rx="11" ry="16" transform="rotate(-8 110 138)"/><ellipse cx="140" cy="138" rx="11" ry="16" transform="rotate(8 140 138)"/>
-    <ellipse cx="160" cy="163" rx="10" ry="14" transform="rotate(25 160 163)"/></g>
-  <text x="125" y="282" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="28" letter-spacing="3" fill="#ffe27a">WILDLINGS</text>
-</svg>`);
+// Shared engraved card back.
+const CARD_BACK = 'card-back.svg';
 const card3dHTML = c => `<div class="big card3d ${c.finish}"><div class="card3d-inner" style="transform:rotateX(6deg) rotateY(-18deg)">
   <div class="face front">${cardHTML(c)}</div>
   <div class="edge" style="transform:translateZ(-1.5px)"></div><div class="edge"></div><div class="edge" style="transform:translateZ(1.5px)"></div>
