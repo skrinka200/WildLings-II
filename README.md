@@ -23,3 +23,7 @@ Trade coins are a separate server-side balance after first connection. Listings 
 
 ## Friend duels
 Run `supabase-duels.sql` in the Supabase SQL Editor (run it again after updating from an older version — teams with more than 3 cards need it). In the game open Battle, choose a team, then one player creates a room and the other types its code. Duels are turn based: both players choose at the same time (Attack, Ability, Defend, Break, Focus or a card switch). Duels give no coins or XP. Teams are sent by each player's device, so this is meant for playing with friends.
+
+## 3D jízda městem
+
+V nastavení otevři herní terminál a zadej `drive`. Město a auto se vykreslují ve WebGL s kamerou za autem. Ovládání funguje pomocí WASD, šipek nebo dotykových tlačítek. Mezerník brzdí a Escape otevře terminál. Pokud WebGL není dostupné, hra použije pohled shora.

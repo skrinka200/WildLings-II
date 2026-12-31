@@ -41,7 +41,7 @@
     input.focus();
   }
   function stop() {
-    if (game) cancelAnimationFrame(game.frame);
+    if (game) { cancelAnimationFrame(game.frame); game.renderer?.dispose(); }
     game = null; held.clear();
   }
   window.stopDriveGame = stop;
@@ -106,7 +106,7 @@
   }
   function reset() {
     if(!game) return;
-    game.car={x:900,y:730,a:-Math.PI/2,v:0}; game.visited=false; held.clear();
+    game.car={x:900,y:730,a:-Math.PI/2,v:0}; game.visited=false; game.renderer?.resetCamera(); held.clear();
   }
   function start() {
     openModal(`<div class="drive-shell">
@@ -119,8 +119,13 @@
       <div><button data-drive-key="brake">Brzda</button><button data-drive-key="down">Zpět</button><button data-drive-key="up">Plyn</button></div></div>
       <small class="drive-help">Klávesnice WASD nebo šipky · mezerník brzda · Esc terminál</small></div>`, true);
     $('#modal').classList.add('drive-modal');
-    const canvas=$('#driveCanvas'), ctx=canvas.getContext('2d'), mini=$('#driveMap').getContext('2d');
-    game={canvas,ctx,mini,map:town(),frame:0,last:0}; reset();
+    let canvas=$('#driveCanvas'), renderer=null;
+    try { renderer=createDriveRenderer(canvas,{W,H,road,roadsX,roadsY,buildings}); }
+    catch(error) { console.warn('3D renderer unavailable',error); }
+    if(!renderer) { const replacement=canvas.cloneNode(); canvas.replaceWith(replacement); canvas=replacement; }
+    const ctx=renderer?null:canvas.getContext('2d'), mini=$('#driveMap').getContext('2d');
+    game={canvas,ctx,mini,renderer,map:town(),frame:0,last:0}; reset();
+    if(!renderer) $('.drive-help').textContent='3D není v tomto prohlížeči dostupné. Zobrazen je pohled shora.';
     const frame = t => {
       if(!game) return;
       const g=game, dt=g.last?Math.min((t-g.last)/1000,.04):0; g.last=t;
@@ -139,7 +144,8 @@
       if(collision) car.v*=-.23; else {car.x=nx;car.y=ny;}
       if(Math.hypot(car.x-1087,car.y-550)<38) g.visited=true;
       const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
-      if(w&&h) {
+      if(w&&h&&g.renderer) g.renderer.draw(car,dt,w,h,dpr);
+      else if(w&&h) {
         if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)) {canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
         ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#85bd72';ctx.fillRect(0,0,w,h);
         const zoom=Math.max(.65,Math.min(1.15,w/850)), vw=w/zoom,vh=h/zoom;

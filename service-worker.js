@@ -1,6 +1,6 @@
 // Network first, so a new upload to GitHub Pages shows up at once; cache is the offline fallback.
-const CACHE = 'wildlings-v37';
-const FILES = ['./', 'index.html', 'style.css', 'data.js', 'art.js', 'app.js', 'battle.js', 'duel.js', 'creative.js', 'drive.js', 'supabase-config.js', 'manifest.json', 'card-front.svg', 'card-back.svg',
+const CACHE = 'wildlings-v38';
+const FILES = ['./', 'index.html', 'style.css', 'data.js', 'art.js', 'app.js', 'battle.js', 'duel.js', 'creative.js', 'drive.js', 'drive3d.js', 'supabase-config.js', 'manifest.json', 'card-front.svg', 'card-back.svg',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
