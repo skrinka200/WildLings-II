@@ -346,7 +346,7 @@ const screens = {
         <button class="btn" data-potion="${p.id}" data-amount="1" ${S.coins >= p.price ? '' : 'disabled'}>Buy · 🪙${p.price}</button>
         <button class="btn alt" data-potion="${p.id}" data-amount="10" ${S.coins >= p.price * 10 ? '' : 'disabled'}>Buy 10 · 🪙${p.price * 10}</button>
       </div>`).join('')}</div>
-      ${[['Card box', p => p.box], ['Classic packs', p => !p.els && !p.box], ['Element packs', p => p.els]].map(([title, match]) => `<h3>${title}</h3>
+      ${[['Card box', p => p.box], ['Classic packs', p => !p.els && !p.box], ['Element caches', p => p.els?.length === 1], ['Dual-element packs', p => p.els?.length > 1]].map(([title, match]) => `<h3>${title}</h3>
       <div class="shop">${PACKS.filter(p => !p.drop && match(p)).sort((x, y) => x.price - y.price).map(p => `<div class="panel product">
         <div class="product-art" style="--p:${p.c[0]}"><img src="${packArt(p)}" alt=""></div>
         <b class="product-name">${p.name}</b><div class="muted">${p.cards} cards · Lv ${p.lvl[0]}–${p.lvl[1]}</div>

@@ -29,7 +29,7 @@ const FINISHES = {
   damaged: {name:'Damaged', mult:0.8,  sell:0.4}
 };
 
-// Forty species per element, cycling through the five rarity tiers: [name, ability]
+// Fifty species per element, cycling through the five rarity tiers: [name, ability]
 const NAMES = {
   fire:     [['Embit','Spark Nip'],['Cindrel','Coal Toss'],['Pyrook','Flame Wing'],['Magmaw','Lava Bite'],['Solgrim','Inferno Crown'],['Ashkit','Cinder Pounce'],['Torchimp','Blazing Jab'],['Scorchowl','Ember Dive'],['Volcarok','Magma Crash'],['Dawnflare','Solar Burst'],['Kindlet','Warm Glow'],['Flarefox','Foxfire Dash'],['Searfin','Heat Wave'],['Chargrip','Coal Crusher'],['Pyrelord','Crown of Cinders'],['Blazebug','Tiny Bonfire'],['Furnaceon','Molten Spin'],['Redwyrm','Dragon Breath'],['Calderox','Volcano Heart'],['Sunforge','Worldfire'],['Cindermaw','Jaw Burn'],['Scorpyre','Burning Sting'],['Charhound','Smoke Hunt'],['Ignivore','Fuel Devour'],['Pyrohydra','Triple Blaze'],['Sootfang','Soot Bite'],['Brandhorn','Branding Gore'],['Lavaclaw','Molten Rake'],['Hellkite','Sky Pyre'],['Ragnaburn','Last Ember'],['Emberling','Hot Hop'],['Ashpaw','Scorch Swipe'],['Flintusk','Spark Gore'],['Pyrodon','Lava Stomp'],['Helioraptor','Sunfall'],['Wickit','Wax Burn'],['Smokestag','Smoke Charge'],['Kilnback','Kiln Blast'],['Infernyx','Hellfire Screech'],['Phoenara','Rebirth Flame']],
   water:    [['Dribble','Bubble Pop'],['Finlet','Splash Tail'],['Coralisk','Tide Lash'],['Maelor','Whirlpool'],['Abyssar','Ocean Wrath'],['Puddlepup','Ripple Roll'],['Reefin','Coral Spike'],['Shellback','Tidal Guard'],['Deepmaw','Abyss Bite'],['Monsoonix','Tempest Wave'],['Dewdrop','Water Wiggle'],['Minnowisp','Fin Flick'],['Kelpup','Seaweed Snare'],['Turtide','Shell Surge'],['Leviara','Great Current'],['Brookit','Creek Skip'],['Jellygleam','Sting Spark'],['Riptalon','Riptide Slash'],['Trenchjaw','Pressure Crush'],['Tsunamire','Endless Wave'],['Gulper','Swallow Whole'],['Razorgill','Gill Cutter'],['Drowner','Undertow'],['Krakling','Tentacle Vise'],['Megalodrax','Blood Tide'],['Eelgore','Coil Drag'],['Barbfin','Barbed Lunge'],['Mirewhale','Sound Crush'],['Sirenax','Drowning Song'],['Poseidrak','Sea Verdict'],['Plopkin','Drip Hop'],['Guppel','Mouth Squirt'],['Mantaray','Wave Glide'],['Narwhelm','Tusk Surge'],['Oceanarch','Tidal Throne'],['Foamlet','Foam Puff'],['Clampjaw','Shell Snap'],['Sharkade','Fin Rush'],['Abyssquid','Ink Depths'],['Maelstrion','World Flood']],
@@ -45,9 +45,26 @@ const NAMES = {
   psychic: [['Mindmite','Nag'],['Oculon','Stare Down'],['Mesmera','Trance'],['Cerebrax','Brain Spike'],['Omnimind','Total Control'],['Blinkor','Blink Strike'],['Nightmara','Bad Dream'],['Psyclaw','Thought Rend'],['Hydrain','Mind Siphon'],['Astralisk','Astral Break'],['Gazelet','Third Eye'],['Echobrain','Feedback'],['Phasmid','Phase Cut'],['Warpwolf','Warp Pounce'],['Eldrith','Madness'],['Visionar','Foresight Jab'],['Doomseer','Omen'],['Puppetor','String Pull'],['Gravimind','Gravity Well'],['Azathil','Reality Tear'],['Whisk','Whisper'],['Delirox','Confusion Charge'],['Orbitor','Orb Barrage'],['Sphinxar','Deadly Riddle'],['Seraphex','Mind Seraph'],['Tormentor','Inner Pain'],['Mirrorjaw','Copy Bite'],['Trancewing','Dream Dive'],['Voidgazer','Abyss Stare'],['Kronomind','Time Lock'],['Dozling','Yawn'],['Blinkit','Blink'],['Mindfox','Mind Trick'],['Oracoil','Prophecy'],['Cosmind','Cosmic Thought'],['Peeplet','Peek'],['Hypnoowl','Hypnosis'],['Telekrab','Lift and Drop'],['Somnarch','Endless Dream'],['Infinimind','All Knowing']]
 };
 
+// Two additional creatures per rarity in every element.
+const EXTRA_NAMES = {
+  fire: [['Kindlefin','Steam Flick'],['Coppersinge','Ember Coil'],['Flamebadger','Furnace Dig'],['Ashmantis','Scorch Slash'],['Heliopyre','Flare Crown'],['Cokeling','Coal Roll'],['Firesnail','Molten Trail'],['Sparksphinx','Cinder Riddle'],['Volcervus','Caldera Rush'],['Ignisora','Solar Eruption']],
+  water: [['Driplet','Droplet Hop'],['Pearlfin','Pearl Spray'],['Kelpdrake','Reef Coil'],['Coralhound','Reef Chase'],['Pelagion','Ocean Crown'],['Foambit','Bubble Skip'],['Rainray','Rain Glide'],['Siltserpent','Muddy Current'],['Nautilox','Shell Vortex'],['Pelagora','Abyssal Tide']],
+  wind: [['Glimmergull','Breezy Peck'],['Vaporhare','Cloud Hop'],['Cirruscat','Gale Swipe'],['Falconox','Jet Dive'],['Aetherion','Sky Tempest'],['Pufflark','Air Chirp'],['Kestrelit','Quick Gust'],['Vapormoth','Mist Wings'],['Stratodon','Upper Wind'],['Nimbusarch','Storm Horizon']],
+  nature: [['Fernlet','Frond Flick'],['Mossmole','Moss Dig'],['Barklynx','Branch Claw'],['Lotusaur','Lotus Bloom'],['Canopion','Forest Crown'],['Dewfern','Dew Splash'],['Acornowl','Oak Peck'],['Thistlemoth','Thistle Dust'],['Cedarox','Cedar Charge'],['Verdalisk','Ancient Canopy']],
+  electric: [['Zapmouse','Static Twitch'],['Teslaowl','Electric Hoot'],['Arcstrider','Arc Step'],['Voltlynx','Lightning Swipe'],['Ionarch','Plasma Crown'],['Fuzzvolt','Spark Tickle'],['Coiltoad','Charge Croak'],['Neonmoth','Neon Flare'],['Surgehorn','Surge Ram'],['Fulgarion','Thunder Horizon']],
+  ice: [['Snowfin','Frost Dip'],['Harepuff','Snow Hop'],['Rimelynx','Rime Swipe'],['Icetalon','Frozen Dive'],['Cryarch','Winter Crown'],['Frostmole','Ice Dig'],['Sleetowl','Sleet Hoot'],['Shardwing','Crystal Flap'],['Glacierhorn','Glacial Rush'],['Nivalon','Polar Horizon']],
+  earth: [['Loamlet','Loam Toss'],['Pebbletoad','Stone Croak'],['Granilynx','Granite Swipe'],['Fossilwing','Fossil Dive'],['Terrarch','Mountain Crown'],['Sandpuff','Sand Hop'],['Orecrab','Ore Snap'],['Geodebeast','Crystal Slam'],['Tectohorn','Plate Charge'],['Lithosaur','Continental Roar']],
+  shadow: [['Duskfin','Dusk Flick'],['Shadehare','Gloom Hop'],['Umbralynx','Shade Swipe'],['Phantombat','Ghost Dive'],['Noxarch','Eclipse Crown'],['Murkmite','Ink Poke'],['Gloomtoad','Night Croak'],['Veilmoth','Shadow Dust'],['Wraithhorn','Void Rush'],['Nocturion','Midnight Horizon']],
+  light: [['Gleamfin','Gleam Flick'],['Dawnrabbit','Dawn Hop'],['Luxlynx','Radiant Swipe'],['Daytalon','Sun Dive'],['Helioarch','Day Crown'],['Glintmite','Light Poke'],['Glowtoad','Glow Croak'],['Prismwing','Prism Dust'],['Solarhorn','Solar Rush'],['Luxarion','Golden Horizon']],
+  poison: [['Toxifin','Venom Flick'],['Mirehare','Mire Hop'],['Venolynx','Toxic Swipe'],['Fumetalon','Fume Dive'],['Toxarch','Venom Crown'],['Acidmitelet','Acid Poke'],['Sludgeowl','Sludge Hoot'],['Venomwing','Toxic Dust'],['Blighthorn','Blight Rush'],['Miasmorion','Fume Horizon']],
+  metal: [['Tinfin','Tin Flick'],['Coghare','Gear Hop'],['Steellynx','Steel Swipe'],['Ironwing','Metal Dive'],['Ferrarch','Iron Crown'],['Boltbeetle','Bolt Bump'],['Rivetowl','Rivet Hoot'],['Chromeveil','Chrome Dust'],['Alloyhorn','Alloy Rush'],['Ferronox','Steel Horizon']],
+  psychic: [['Mindfin','Thought Flick'],['Dreamhare','Dream Hop'],['Psilynx','Mind Swipe'],['Astraltalon','Astral Dive'],['Psyarch','Mind Crown'],['Thoughtmite','Mental Poke'],['Oracletoad','Omen Croak'],['Dreamwing','Dream Dust'],['Warpuhorn','Warp Rush'],['Astralion','Mind Horizon']]
+};
+Object.entries(EXTRA_NAMES).forEach(([el, names]) => NAMES[el].push(...names));
+
 const SPECIES = [];
 Object.keys(NAMES).forEach((el, e) => NAMES[el].forEach(([name, ability], r) => {
-  SPECIES.push({id: el + (r < 5 ? r : 'x' + (r - 5)), el, rarity: r % 5, name, ability, variant: (e * 3 + r * 2) % 6, seed: r >= 30 ? 1000 + e * 30 + r : e < 9 && r < 20 ? e * 20 + r : 200 + e * 30 + r});
+  SPECIES.push({id: el + (r < 5 ? r : 'x' + (r - 5)), el, rarity: r % 5, name, ability, variant: (e * 3 + r * 2) % 6, seed: r >= 40 ? 3000 + e * 10 + r - 40 : r >= 30 ? 1000 + e * 30 + r : e < 9 && r < 20 ? e * 20 + r : 200 + e * 30 + r});
 }));
 
 // odds = chance of each rarity [common..legendary], lvl = level range
@@ -59,6 +76,28 @@ const POTIONS = [
 ];
 
 const PACKS = [
+  // Element caches contain cards from one element only.
+  {id:'cinder', name:'Cinder Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#ffbd76','#a62d20'], els:['fire']},
+  {id:'reef', name:'Reef Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#80dfff','#1758aa'], els:['water']},
+  {id:'gale', name:'Gale Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#c2fff0','#378e90'], els:['wind']},
+  {id:'grove', name:'Grove Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#c7ec79','#347943'], els:['nature']},
+  {id:'spark', name:'Spark Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#fff086','#c28b00'], els:['electric']},
+  {id:'rime', name:'Rime Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#e4faff','#579ac9'], els:['ice']},
+  {id:'stone', name:'Stone Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#e3b687','#80583a'], els:['earth']},
+  {id:'dusk', name:'Dusk Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#b79ae9','#483078'], els:['shadow']},
+  {id:'dawn', name:'Dawn Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#fff4ac','#c69228'], els:['light']},
+  {id:'toxin', name:'Toxin Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#d4f17a','#68418a'], els:['poison']},
+  {id:'alloy', name:'Alloy Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#e0e9ef','#536674'], els:['metal']},
+  {id:'dream', name:'Dream Cache', cards:6, price:350, stock:85, max:5, lvl:[2,9], odds:[40,37,17,5,1], shiny:6, damaged:8, c:['#ffc8e7','#993681'], els:['psychic']},
+  {id:'steam', name:'Steam Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:12, damaged:5, c:['#ffac80','#3986ce'], els:['fire','water']},
+  {id:'fossil', name:'Fossil Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:12, damaged:5, c:['#b59471','#718590'], els:['earth','metal']},
+  {id:'aurora', name:'Aurora Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:18, damaged:5, c:['#baf4ff','#ed8cce'], els:['ice','psychic']},
+  {id:'thicket', name:'Thicket Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:12, damaged:5, c:['#a4df69','#7b4ca3'], els:['nature','poison']},
+  {id:'tempest', name:'Tempest Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:12, damaged:5, c:['#ffe270','#459e9d'], els:['electric','wind']},
+  {id:'twilight', name:'Twilight Confluence', cards:8, price:850, stock:55, max:3, lvl:[8,17], odds:[15,35,35,12,3], shiny:18, damaged:5, c:['#9b79d8','#ffe591'], els:['shadow','light']},
+  {id:'holo', name:'Holographic Pack', cards:7, price:1800, stock:25, max:2, lvl:[12,24], odds:[0,20,50,25,5], shiny:55, damaged:0, c:['#8cf6ef','#a651da']},
+  {id:'epic', name:'Epic Cache', cards:6, price:2400, stock:20, max:2, lvl:[16,28], odds:[0,0,30,60,10], shiny:20, damaged:2, c:['#d6a5ff','#7133ae']},
+  {id:'royal', name:'Royal Relic Pack', cards:5, price:5000, stock:10, max:1, lvl:[24,38], odds:[0,0,0,65,35], shiny:30, damaged:0, c:['#ffe8a0','#9e5e16']},
   {id:'cardbox', name:'Card Box',      cards:100, price:2500, stock:100, max:3, box:true, lvl:[1,8], odds:[60,28,9,2.5,0.5], shiny:5, damaged:10, c:['#8fd8ff','#14606e']},
   {id:'basic',  name:'Meadow Pack',  cards:5,  price:100, stock:100, max:10,  lvl:[1,4],   odds:[75,20,4.4,0.5,0.1], shiny:3,  damaged:14, c:['#9be08a','#3c9a4a']},
   {id:'bronze', name:'Bronze Pack',  cards:6,  price:250, stock:85, max:6,  lvl:[3,8],   odds:[45,40,12,2.5,0.5],  shiny:5,  damaged:10, c:['#e2a672','#9a5a2b']},

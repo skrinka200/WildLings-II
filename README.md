@@ -6,7 +6,7 @@
 3. Open the address shown there. On a phone use "Add to Home screen".
 
 The game is saved in the browser. Use Settings → Backup to move it to another device.
-The collection has 480 species across twelve elements. The Battle screen has 25 routes, including boss duels and high-level routes up to level 999. Coin transfers between players are not part of the game; trade coins can be earned in battles and spent on card listings.
+The collection has 600 species across twelve elements. The Shop includes single-element caches, dual-element packs, and rarity-focused packs. The Battle screen has 25 routes, including boss duels and high-level routes up to level 999. Coin transfers between players are not part of the game; trade coins can be earned in battles and spent on card listings.
 
 ## Tokens
 Winning a battle route gives tokens (1–6, more on harder routes and bosses). The daily gift adds 3, and the Shop sells one for 1000 coins. Tokens buy:
