@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- friend duels ---------- */
-// Both phones get the same two teams and the same seed, so they replay exactly the same fight.
+// Both players pick a move at the same time. Both phones get the same teams, seed and moves,
+// so they calculate exactly the same fight.
 function seeded(seed) {
   let a = seed >>> 0;
   return () => {
@@ -10,23 +11,30 @@ function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function simulate(hostTeam, guestTeam, seed) {
-  const random = seeded(seed);
-  const teams = [hostTeam, guestTeam].map(team => team.map(c => ({c, sp: byId(c.sp), max: stats(c).hp, hp: stats(c).hp})));
-  const at = [0, 0], events = [];
-  let turn = random() < 0.5 ? 0 : 1;
-  while (at[0] < teams[0].length && at[1] < teams[1].length) {
-    const other = 1 - turn, att = teams[turn][at[turn]], tgt = teams[other][at[other]];
-    const strong = ELEMENTS[att.sp.el].strong.includes(tgt.sp.el);
-    const weak = !strong && ELEMENTS[tgt.sp.el].strong.includes(att.sp.el);
-    const raw = stats(att.c).pow * (strong ? 1.5 : weak ? 0.75 : 1) * (0.85 + random() * 0.3);
-    const dmg = Math.max(4, Math.round(raw * guardK(tgt.c) / (guardK(tgt.c) + stats(tgt.c).def)));
-    tgt.hp = Math.max(0, tgt.hp - dmg);
-    events.push({side: other, index: at[other], hp: tgt.hp, dmg, attacker: att.sp, strong, weak});
-    if (tgt.hp === 0) at[other]++;
-    turn = other;
+const MOVE_CODES = {attack: 'a', defend: 'd', ability: 's'};
+// The whole fight is rebuilt from the seed and the moves of both players.
+function duelState(duel) {
+  const random = seeded(duel.seed);
+  const teams = [duel.host_team, duel.guest_team].map(team => team.map(fighter));
+  const at = [0, 0];
+  let round = 0;
+  const winner = () => at[0] >= teams[0].length ? 1 : at[1] >= teams[1].length ? 0 : null;
+  // Plays one round. The side that hits first is random; a knocked out card does not answer.
+  function play(codes, box) {
+    const cards = [teams[0][at[0]], teams[1][at[1]]];
+    const moves = cards.map((f, side) => codes[side] === 'd' ? 'defend' : codes[side] === 's' && f.energy >= ABILITY_COST ? 'ability' : 'attack');
+    const first = random() < 0.5 ? 0 : 1;
+    const steps = [first, 1 - first].map(side => () => {
+      const att = cards[side], other = 1 - side, tgt = cards[other];
+      if (att.hp === 0) return null;
+      let line = playMove(att, tgt, moves[side], moves[other] === 'defend', random, box?.(other));
+      if (tgt.hp === 0) { at[other]++; line += `<br><b>${tgt.sp.name}</b> is knocked out!`; }
+      return line;
+    });
+    round++;
+    return steps;
   }
-  return {teams, events, winner: at[0] < teams[0].length ? 0 : 1};
+  return {teams, at, play, winner, get round() { return round; }};
 }
 
 async function ensureSession() {
@@ -56,7 +64,10 @@ const validTeam = team => Array.isArray(team) && team.length > 0 && team.length 
 
 function duelPanel() {
   const ready = S.team.length > 0;
-  return `<div class="panel duel"><b>⚔️ Battle a friend</b>
+  const head = '<div class="panel duel"><b>⚔️ Battle a friend</b>';
+  if (S.duel) return `${head}<p class="muted">You have a duel running in room ${esc(S.duel.code)}.</p>
+    <button class="btn wide" data-act="duelback">Return to the duel</button></div>`;
+  return `${head}
     <p class="muted">${ready ? 'Create a room and send the code, or type the code you got.' : 'Choose your team first.'}</p>
     ${S.duelCode ? `<button class="btn wide" data-act="duelresume">Open your room ${esc(S.duelCode)}</button>`
       : `<button class="btn wide" data-act="duelcreate" ${ready ? '' : 'disabled'}>Create room</button>`}
@@ -66,7 +77,7 @@ function duelPanel() {
 
 let duelBusy = false;
 async function duelCreate() {
-  if (duelBusy || !duelTeam().length) return;
+  if (duelBusy || S.duel || !duelTeam().length) return;
   duelBusy = true;
   try {
     S.duelCode = await duelCall('duel_create', {p_name: S.name, p_team: duelTeam()});
@@ -102,59 +113,121 @@ async function duelCancel() {
 async function duelJoin() {
   const code = ($('#duelCode')?.value || '').trim().toUpperCase();
   if (code.length !== 5) return toast('Type the 5-letter code');
-  if (duelBusy || !duelTeam().length) return;
+  if (duelBusy || S.duel || !duelTeam().length) return;
   duelBusy = true;
   try { duelPlay(await duelCall('duel_join', {p_code: code, p_name: S.name, p_team: duelTeam()}), 1); }
   catch (error) { toast(duelError(error)); }
   finally { duelBusy = false; }
 }
+async function duelBack() {
+  if (duelBusy || !S.duel) return;
+  duelBusy = true;
+  const {code, side} = S.duel;
+  try {
+    const duel = await duelCall('duel_get', {p_code: code});
+    if (duel) duelPlay(duel, side);
+    else { S.duel = null; save(); render(); toast('The room has expired'); }
+  } catch (error) { toast(duelError(error)); }
+  finally { duelBusy = false; }
+}
+const CLAIM_AFTER = 90; // seconds without a move before the duel can be claimed
 // mySide: 0 = I created the room, 1 = I joined it
 function duelPlay(duel, mySide) {
   if (!validTeam(duel.host_team) || !validTeam(duel.guest_team)) {
     save(); closeModal(); return toast('Both players need the newest version of the game');
   }
-  const fight = simulate(duel.host_team, duel.guest_team, duel.seed);
-  const won = fight.winner === mySide;
-  // the result counts right away, leaving the screen does not undo a loss
-  S.stats[won ? 'pvpWins' : 'pvpLosses']++;
-  save();
-  const run = ++battleRun;
+  if (typeof duel.host_moves !== 'string') {
+    save(); closeModal(); return toast('V Supabase spusť znovu soubor supabase-duels.sql v SQL Editoru.');
+  }
+  const code = duel.code, theirSide = 1 - mySide, run = ++battleRun;
+  S.duel = {code, side: mySide}; save(); render();
   const rival = mySide ? duel.host_name : duel.guest_name;
   openModal(`<h2>You vs ${esc(rival)}</h2><div class="arena"><div id="me"></div><b>VS</b><div id="foe"></div></div>
-    <div class="log" id="log">Get ready!</div><div class="row center" id="bbtn"><button class="btn alt" data-act="close">Leave</button></div>`);
+    <div class="intent" id="intent"></div><div class="log" id="log">Choose your move.</div>
+    <div class="moves" id="moves"></div><div class="row center" id="bbtn"></div>`);
+  const state = duelState(duel);
   const box = side => side === mySide ? 'me' : 'foe';
-  const down = [0, 0];
-  const draw = (side, index, hp) => {
-    const f = fight.teams[side][index];
-    $('#' + box(side)).innerHTML = `${cardHTML(f.c)}<div class="hpbar"><i style="width:${100 * hp / f.max}%"></i></div>
-      <small>HP ${hp}/${f.max} · ${fight.teams[side].length - down[side]} left</small>`;
-  };
-  [0, 1].forEach(side => draw(side, 0, fight.teams[side][0].max));
-  let n = 0;
-  function step() {
-    if (run !== battleRun) return;
-    const e = fight.events[n++];
-    if (!e) {
-      $('#log').innerHTML = `<h2>${won ? '🏆 You won!' : '💀 You lost'}</h2>Friend duels: ${S.stats.pvpWins} won · ${S.stats.pvpLosses} lost`;
-      $('#bbtn').innerHTML = '<button class="btn" data-act="close">Close</button>';
-      return;
-    }
-    draw(e.side, e.index, e.hp);
-    const el = $('#' + box(e.side));
-    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
-    $('#log').innerHTML = `<b>${e.attacker.name}</b> uses ${e.attacker.ability}: −${e.dmg}${e.strong ? ' · Super effective!' : e.weak ? ' · Not very effective' : ''}`;
-    if (e.hp === 0) {
-      down[e.side]++;
-      const next = e.index + 1;
-      if (fight.teams[e.side][next]) setTimeout(() => { if (run === battleRun) draw(e.side, next, fight.teams[e.side][next].max); }, 500);
-    }
-    setTimeout(step, 900);
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const alive = () => run === battleRun;
+  let latest = duel, sending = false, animating = false, over = false;
+  const draw = () => [0, 1].forEach(side => {
+    const team = state.teams[side], index = Math.min(state.at[side], team.length - 1);
+    $('#' + box(side)).innerHTML = fighterHTML(team[index], team.length - state.at[side]);
+  });
+  const played = d => Math.min(d.host_moves.length, d.guest_moves.length);
+  const codes = i => [latest.host_moves[i], latest.guest_moves[i]];
+  // rounds that happened before this screen was opened are replayed at once
+  while (state.round < played(duel) && state.winner() === null) state.play(codes(state.round)).forEach(step => step());
+
+  function finish(won, note) {
+    if (over) return;
+    over = true;
+    if (S.duel?.code === code) { S.stats[won ? 'pvpWins' : 'pvpLosses']++; S.duel = null; save(); }
+    sfx(won ? 'win' : 'lose');
+    $('#moves').innerHTML = ''; $('#intent').innerHTML = '';
+    $('#log').innerHTML = `<h2>${won ? '🏆 You won!' : '💀 You lost'}</h2>${note ? `${note}<br>` : ''}Friend duels: ${S.stats.pvpWins} won · ${S.stats.pvpLosses} lost`;
+    $('#bbtn').innerHTML = '<button class="btn" data-act="close">Close</button>';
   }
-  setTimeout(step, 1000);
+  function controls() {
+    if (over || animating) return;
+    const winner = state.winner();
+    if (winner !== null) return finish(winner === mySide);
+    if (latest.quit === 0 || latest.quit === 1) return finish(latest.quit === theirSide, latest.quit === theirSide ? 'Your friend left the duel.' : '');
+    const mine = (mySide ? latest.guest_ready : latest.host_ready) > state.round;
+    const theirs = (mySide ? latest.host_ready : latest.guest_ready) > state.round;
+    $('#moves').innerHTML = movesHTML(state.teams[mySide][state.at[mySide]], mine || sending);
+    $('#intent').innerHTML = mine || sending ? `Waiting for ${esc(rival)}…` : theirs ? `${esc(rival)} is ready!` : 'Both choose at the same time.';
+    if (!state.round) $('#log').textContent = mine || sending ? 'Move chosen.' : 'Choose your move.';
+    const claim = mine && !theirs && latest.idle >= CLAIM_AFTER;
+    $('#bbtn').innerHTML = `${claim ? '<button class="btn" data-act="duelclaim">Friend is gone · claim win</button>' : ''}
+      <button class="btn alt" data-act="close">Leave</button><button class="btn danger" data-act="duelquit">Give up</button>`;
+  }
+  async function update(next) {
+    if (!alive() || over) return;
+    if (!next) { if (S.duel?.code === code) { S.duel = null; save(); } closeModal(); return toast('The room has expired'); }
+    // an answer that arrives late must not take the duel back
+    if (played(next) >= played(latest)) latest = next;
+    if (animating) return;
+    animating = true;
+    while (state.round < played(latest) && state.winner() === null) {
+      $('#moves').innerHTML = ''; $('#intent').innerHTML = '';
+      for (const step of state.play(codes(state.round), box)) {
+        const line = step();
+        if (!line) continue;
+        $('#log').innerHTML = line; draw();
+        await wait(900); if (!alive()) return;
+      }
+    }
+    animating = false; draw(); controls();
+  }
+  battleMove = async move => {
+    if (!alive() || over || sending || animating) return;
+    sending = true; controls();
+    try {
+      const next = await duelCall('duel_move', {p_code: code, p_round: state.round, p_move: MOVE_CODES[move]});
+      sending = false; await update(next);
+    } catch (error) { sending = false; toast(duelError(error)); controls(); }
+  };
+  async function poll() {
+    if (!alive() || over) return;
+    if (!sending && !animating) {
+      try { await update(await duelCall('duel_get', {p_code: code})); }
+      catch (error) { /* try again on the next turn */ }
+    }
+    setTimeout(poll, 1500);
+  }
+  duelActions = {
+    quit: async () => update(await duelCall('duel_quit', {p_code: code})),
+    claim: async () => update(await duelCall('duel_claim', {p_code: code}))
+  };
+  draw(); controls(); poll();
 }
+let duelActions;
+const duelAction = name => () => duelActions?.[name]().catch(error => toast(duelError(error)));
 
 Object.assign(actions, {
   duelcreate: duelCreate, duelresume: duelWait, duelcancel: duelCancel, dueljoin: duelJoin,
+  duelback: duelBack, duelquit: duelAction('quit'), duelclaim: duelAction('claim'),
   duelcopy() {
     navigator.clipboard?.writeText(S.duelCode).then(() => toast('Code copied'), () => toast('Write the code down: ' + S.duelCode));
   }

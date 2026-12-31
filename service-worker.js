@@ -1,5 +1,5 @@
 // Network first, so a new upload to GitHub Pages shows up at once; cache is the offline fallback.
-const CACHE = 'wildlings-v30';
+const CACHE = 'wildlings-v31';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'art.js', 'app.js', 'duel.js', 'creative.js', 'supabase-config.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 

@@ -367,7 +367,7 @@ const screens = {
         return `<div class="route ${a.boss ? 'boss' : ''}"><span class="route-ico">${a.name.slice(0, gap)}</span>
           <div class="route-info"><b>${a.name.slice(gap + 1)}${a.boss ? ' <em>Boss</em>' : ''}</b>
           <small>${a.boss ? 'Boss duel' : `${a.size} opponents`} · Lv ${a.lvl[0]}–${a.lvl[1]}</small>
-          <small class="reward">🪙${a.coins} · ${a.xp} XP</small>${i === ARENAS.length - 1 ? `<small class="reward">🎁 ${VAULT_CHANCE * 100}% drop: 100-card pack</small>` : ''}</div>
+          <small class="reward">🪙${a.coins} · ${a.xp} XP</small>${a.vault ? `<small class="reward">🎁 ${VAULT_CHANCE * 100}% drop: 100-card pack</small>` : ''}</div>
           <button class="btn" data-fight="${i}" ${team.length ? '' : 'disabled'}>Fight</button></div>`;
       }).join('')}</div>
       <h3>Element strengths <span class="muted">1.5× damage</span></h3>
@@ -653,7 +653,21 @@ const ARENAS = [
   {name:'🌈 Crystal Colosseum',lvl:[34,42],odds:[0,0,15,40,45], size:4, coins:600, xp:330},
   {name:'🌌 Celestial Summit',lvl:[40,48], odds:[0,0,5,35,60], size:4, coins:780, xp:400},
   {name:'🐉 Ancient Dragon',  lvl:[45,50], odds:[0,0,0,15,85], size:1, coins:1250, xp:600, boss:true},
-  {name:'🌋 Worldbreaker',    lvl:[48,50], odds:[0,0,0,5,95], size:1, coins:1800, xp:800, boss:true}
+  {name:'🌋 Worldbreaker',    lvl:[48,50], odds:[0,0,0,5,95], size:1, coins:1800, xp:800, boss:true, vault:true},
+  // themed routes
+  {name:'🏜️ Burning Desert',   lvl:[6,12],    odds:[35,45,20,0,0], size:3, coins:130,  xp:90,   els:['fire','earth']},
+  {name:'🐸 Toxic Swamp',      lvl:[16,24],   odds:[10,30,40,15,5], size:4, coins:280,  xp:175,  els:['poison','nature']},
+  {name:'🏭 Iron Factory',     lvl:[24,34],   odds:[0,15,35,35,15], size:4, coins:420,  xp:250,  els:['metal','electric']},
+  {name:'🔮 Dream Maze',       lvl:[32,42],   odds:[0,5,25,45,25], size:4, coins:560,  xp:320,  els:['psychic','shadow']},
+  // after level 50: for cards trained with XP potions
+  {name:'🗿 Titan Ruins',      lvl:[55,65],   odds:[0,0,0,40,60], size:3, coins:2100, xp:950},
+  {name:'☄️ Meteor Crater',    lvl:[70,85],   odds:[0,0,0,30,70], size:4, coins:2600, xp:1200},
+  {name:'🕳️ The Abyss',        lvl:[90,110],  odds:[0,0,0,20,80], size:4, coins:3200, xp:1600},
+  {name:'😈 Demon Gate',       lvl:[130,150], odds:[0,0,0,10,90], size:3, coins:4000, xp:2400},
+  {name:'🏛️ Hall of Gods',     lvl:[190,220], odds:[0,0,0,0,100], size:4, coins:5200, xp:3600},
+  {name:'💫 Star Forge',       lvl:[300,350], odds:[0,0,0,0,100], size:4, coins:7000, xp:6000},
+  {name:'♾️ Infinity Tower',   lvl:[500,600], odds:[0,0,0,0,100], size:5, coins:10000, xp:12000},
+  {name:'👹 Final Overlord',   lvl:[900,999], odds:[0,0,0,0,100], size:1, coins:20000, xp:25000, boss:true}
 ];
 function teamPicker() {
   const list = S.cards.slice().sort((a, b) => power(b) - power(a));
@@ -672,48 +686,58 @@ function foeChoice(f) {
   if (f.energy >= ABILITY_COST && r < 0.65) return 'ability';
   return r > 0.8 ? 'defend' : 'attack';
 }
+// The same rules are used by battle routes and by friend duels.
+function playMove(att, tgt, move, guarded, random, side) {
+  if (move === 'defend') { sfx('block'); att.energy = Math.min(ENERGY_MAX, att.energy + 1); return `<b>${att.sp.name}</b> defends`; }
+  const special = move === 'ability';
+  att.energy = special ? att.energy - ABILITY_COST : Math.min(ENERGY_MAX, att.energy + 1);
+  const strong = ELEMENTS[att.sp.el].strong.includes(tgt.sp.el);
+  const weak = !strong && ELEMENTS[tgt.sp.el].strong.includes(att.sp.el);
+  const raw = stats(att.c).pow * (special ? 1.8 : 1) * (strong ? 1.5 : weak ? 0.75 : 1) * (0.85 + random() * 0.3);
+  const dmg = Math.max(2, Math.round(raw * guardK(tgt.c) / (guardK(tgt.c) + stats(tgt.c).def) * (guarded ? 0.3 : 1)));
+  tgt.hp = Math.max(0, tgt.hp - dmg);
+  if (side) {
+    sfx(guarded ? 'block' : special ? 'ability' : 'attack');
+    const box = $('#' + side);
+    box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit');
+  }
+  return `<b>${att.sp.name}</b> ${special ? `uses ${att.sp.ability}` : 'attacks'}: −${dmg}${guarded ? ' · Blocked' : ''}${strong ? ' · Super effective!' : weak ? ' · Not very effective' : ''}`;
+}
+const fighter = c => ({c, sp: byId(c.sp), max: stats(c).hp, hp: stats(c).hp, energy: 1});
+function fighterHTML(f, left) {
+  return `${cardHTML(f.c)}<div class="hpbar"><i style="width:${100 * f.hp / f.max}%"></i></div>
+    <small>HP ${f.hp}/${f.max} · ${left} left</small>
+    <div class="energy" title="Energy">${'⚡'.repeat(f.energy)}<span>${'⚡'.repeat(ENERGY_MAX - f.energy)}</span></div>`;
+}
+function movesHTML(f, off) {
+  const button = (move, icon, name, hint, no) => `<button class="move ${move}" data-move="${move}" ${off || no ? 'disabled' : ''}><b>${icon} ${name}</b><small>${hint}</small></button>`;
+  return button('attack', '⚔️', 'Attack', '+1 ⚡') + button('defend', '🛡️', 'Defend', 'blocks 70% · +1 ⚡')
+    + button('ability', '✨', esc(f.sp.ability), `strong hit · costs ${ABILITY_COST} ⚡`, f.energy < ABILITY_COST);
+}
+
 function fight(i) {
   const A = ARENAS[i], run = ++battleRun;
   const mine = S.team.map(id => S.cards.find(c => c.id === id)).filter(Boolean);
   if (!mine.length) return;
-  const make = c => ({c, sp: byId(c.sp), max: stats(c).hp, hp: stats(c).hp, energy: 1});
-  const me = mine.map(make);
+  const me = mine.map(fighter);
   const foe = Array.from({length: A.size}, (_, index) => {
     const boss = A.boss && index === A.size - 1;
-    const sp = randomSpecies(boss ? RARITIES.length - 1 : pickRarity(A.odds));
-    return make({sp:sp.id, lvl:boss ? A.lvl[1] : rnd(...A.lvl), finish:boss ? 'shiny' : 'normal'});
+    const sp = randomSpecies(boss ? RARITIES.length - 1 : pickRarity(A.odds), A.els);
+    return fighter({sp:sp.id, lvl:boss ? A.lvl[1] : rnd(...A.lvl), finish:boss ? 'shiny' : 'normal'});
   });
   openModal(`<h2>${A.name}</h2><div class="arena"><div id="me"></div><b>VS</b><div id="foe"></div></div>
     <div class="intent" id="intent"></div><div class="log" id="log">Choose your move.</div>
     <div class="moves" id="moves"></div><div class="row center" id="bbtn"><button class="btn alt" data-act="close">Run away</button></div>`);
   let a = 0, b = 0, busy = false, next = foeChoice(foe[0]);
-  const draw = (side, f, left) => {
-    $('#' + side).innerHTML = `${cardHTML(f.c)}<div class="hpbar"><i style="width:${100 * f.hp / f.max}%"></i></div>
-      <small>HP ${f.hp}/${f.max} · ${left} left</small>
-      <div class="energy" title="Energy">${'⚡'.repeat(f.energy)}<span>${'⚡'.repeat(ENERGY_MAX - f.energy)}</span></div>`;
-  };
+  const draw = (side, f, left) => { $('#' + side).innerHTML = fighterHTML(f, left); };
   const drawAll = () => { if (a < me.length) draw('me', me[a], me.length - a); if (b < foe.length) draw('foe', foe[b], foe.length - b); };
   function drawMoves() {
     const f = me[a], g = foe[b];
-    const button = (move, icon, name, hint, off) => `<button class="move ${move}" data-move="${move}" ${busy || off ? 'disabled' : ''}><b>${icon} ${name}</b><small>${hint}</small></button>`;
-    $('#moves').innerHTML = button('attack', '⚔️', 'Attack', '+1 ⚡') + button('defend', '🛡️', 'Defend', 'blocks 70% · +1 ⚡')
-      + button('ability', '✨', esc(f.sp.ability), `strong hit · costs ${ABILITY_COST} ⚡`, f.energy < ABILITY_COST);
+    $('#moves').innerHTML = movesHTML(f, busy);
     $('#intent').innerHTML = `Enemy <b>${g.sp.name}</b> will: ${next === 'attack' ? '⚔️ Attack' : next === 'defend' ? '🛡️ Defend' : `✨ ${esc(g.sp.ability)}`}`;
   }
   // One card acts. Returns the line for the log.
-  function act(att, tgt, move, guarded, side) {
-    if (move === 'defend') { sfx('block'); att.energy = Math.min(ENERGY_MAX, att.energy + 1); return `<b>${att.sp.name}</b> defends`; }
-    const special = move === 'ability';
-    att.energy = special ? att.energy - ABILITY_COST : Math.min(ENERGY_MAX, att.energy + 1);
-    const strong = ELEMENTS[att.sp.el].strong.includes(tgt.sp.el);
-    const weak = !strong && ELEMENTS[tgt.sp.el].strong.includes(att.sp.el);
-    const raw = stats(att.c).pow * (special ? 1.8 : 1) * (strong ? 1.5 : weak ? 0.75 : 1) * (0.85 + Math.random() * 0.3);
-    const dmg = Math.max(2, Math.round(raw * guardK(tgt.c) / (guardK(tgt.c) + stats(tgt.c).def) * (guarded ? 0.3 : 1)));
-    tgt.hp = Math.max(0, tgt.hp - dmg);
-    sfx(guarded ? 'block' : special ? 'ability' : 'attack');
-    $('#' + side).classList.remove('hit'); void $('#' + side).offsetWidth; $('#' + side).classList.add('hit');
-    return `<b>${att.sp.name}</b> ${special ? `uses ${att.sp.ability}` : 'attacks'}: −${dmg}${guarded ? ' · Blocked' : ''}${strong ? ' · Super effective!' : weak ? ' · Not very effective' : ''}`;
-  }
+  const act = (att, tgt, move, guarded, side) => playMove(att, tgt, move, guarded, Math.random, side);
   const wait = ms => new Promise(done => setTimeout(done, ms));
   battleMove = async move => {
     if (run !== battleRun || busy || a >= me.length || b >= foe.length) return;
@@ -736,7 +760,7 @@ function fight(i) {
     const coins = won ? A.coins : 10, xp = won ? A.xp : Math.round(A.xp / 6);
     S.coins += coins;
     S.stats[won ? 'wins' : 'losses']++;
-    const dropped = won && i === ARENAS.length - 1 && Math.random() < VAULT_CHANCE;
+    const dropped = won && A.vault && Math.random() < VAULT_CHANCE;
     if (dropped) S.packs.vault = (S.packs.vault || 0) + 1;
     const ups = [];
     mine.forEach(c => {
