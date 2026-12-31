@@ -271,15 +271,18 @@ function toast(msg) {
 }
 let battleRun = 0;
 function openModal(html, fullScreen = false) {
+  window.stopDriveGame?.();
+  $('#modal').classList.remove('drive-modal');
   $('#modal').innerHTML = `<div class="box">${html}</div>`;
   $('#modal').classList.toggle('trade-fullscreen', fullScreen);
   $('#modal').classList.remove('hidden');
 }
 function closeModal() {
+  window.stopDriveGame?.();
   battleRun++;
   pendingListingCard = null;
   $('#modal').classList.add('hidden');
-  $('#modal').classList.remove('trade-fullscreen');
+  $('#modal').classList.remove('trade-fullscreen', 'drive-modal');
   $('#modal').innerHTML = '';
   render();
 }
@@ -743,6 +746,7 @@ function settings() {
       <button class="btn ${S.theme === 'light' ? '' : 'alt'}" data-theme-set="light">☀️ Light mode</button>
       <button class="btn ${S.theme === 'dark' ? '' : 'alt'}" data-theme-set="dark">🌙 Dark mode</button></div>
     <div class="row center"><button class="btn ${S.sound ? '' : 'alt'}" data-act="sound">${S.sound ? '🔊 Sounds on' : '🔇 Sounds off'}</button></div>
+    <button class="btn alt" data-act="terminal">⌨ Terminal</button>
     <h3>Backup</h3><textarea id="backup" placeholder="Save code"></textarea>
     <div class="row center"><button class="btn alt" data-act="export">Create save code</button>
       <button class="btn alt" data-act="import">Load save code</button></div>

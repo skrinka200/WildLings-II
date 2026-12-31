@@ -357,3 +357,29 @@ header{gap:8px}
 .locked-slot{flex-direction:column;gap:4px;font-size:24px;opacity:.75}
 .locked-slot small{font-size:13px;font-weight:750;color:var(--text)}
 .bt-dots{flex-wrap:wrap;justify-content:center}
+
+/* In-game terminal and driving game */
+#modal.drive-modal{overflow:hidden;background:#101b22;color:#e8f4ec}
+#modal.drive-modal .box{max-width:none;width:100%;height:100dvh;min-height:0;margin:0;padding:0;gap:0;align-items:stretch;justify-content:flex-start;background:#101b22;text-align:left;box-shadow:none}
+.terminal-shell,.drive-shell{display:flex;flex-direction:column;width:100%;height:100%;min-height:0}
+.terminal-shell{max-width:900px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.terminal-bar,.drive-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+.terminal-bar{border-bottom:1px solid #345047}
+.terminal-log{flex:1;overflow:auto;padding:18px 4px;color:#a6e5bb;font:15px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal-input{display:flex;align-items:center;gap:10px;border:1px solid #416752;background:#152a24;border-radius:12px;padding:8px;color:#a6e5bb;font:18px ui-monospace,Consolas,monospace}
+.terminal-input input{flex:1;min-width:0;background:transparent;color:#e8f4ec;border:0;outline:none;font:inherit}
+.drive-bar{padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:#142b29;color:#f1f8e9;flex:none}
+.drive-bar>div{display:flex;gap:7px}
+.drive-bar .btn,.terminal-bar .btn{padding:7px 12px}
+.drive-view{position:relative;flex:1;min-height:0;overflow:hidden;background:#85bd72}
+#driveCanvas{width:100%;height:100%;display:block}
+.drive-hud{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.drive-hud span,#driveMap{background:#102526dc;color:#fff4ce;border:1px solid #d5e0bb88;border-radius:10px;box-shadow:0 2px 8px #0004}
+.drive-hud span{padding:5px 9px;font-weight:800;font-size:13px}
+#driveMap{position:absolute;right:10px;top:10px;width:min(32vw,150px);height:auto;padding:3px;pointer-events:none}
+.drive-controls{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:#142b29;touch-action:none;flex:none}
+.drive-controls>div{display:flex;gap:7px}
+.drive-controls button{min-width:48px;min-height:48px;padding:6px 12px;border-radius:13px;background:#315449;color:#fff;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none}
+.drive-controls button[data-drive-key="up"]{background:#38884d}
+.drive-controls button:active{background:#5b8465}
+.drive-help{display:block;text-align:center;padding:0 8px max(7px,env(safe-area-inset-bottom));background:#142b29;color:#c0d4c6;font-size:11px}
