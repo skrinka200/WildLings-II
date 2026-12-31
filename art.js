@@ -27,11 +27,20 @@ const BODY = {
   psychic:  'coshokliheosiahblcodsroabpfkog' + 'qoaehobjlp'
 };
 
+// Body plans for the additional creatures at the end of each element's list.
+const EXTRA_BODY = {
+  fire:'fnqdgikrpb', water:'fsheqjnrbc', wind:'bkdpsorhfa',
+  nature:'mqrbnclpfd', electric:'inabkocdrp', ice:'ldqbrfokgh',
+  earth:'gqjnprcbdh', shadow:'lkoshenbrd', light:'bofrpkmdqs',
+  poison:'ncqfhijrkl', metal:'gjprincbkd', psychic:'ohsblfkpqr'
+};
+Object.entries(EXTRA_BODY).forEach(([el, plans]) => { BODY[el] += plans; });
+
 function creatureArt(sp) {
   if (artCache[sp.id]) return artCache[sp.id];
   const E = ELEMENTS[sp.el], r = sp.rarity, v = sp.variant, seed = sp.seed;
   const O = '#0c100e', INK = '#141a17';
-  const index = NAMES[sp.el].findIndex(n => n[0] === sp.name), plan = BODY[sp.el][index];
+  const index = NAMES[sp.el].findIndex(n => n[0] === sp.name), plan = BODY[sp.el][index] || 'a';
   // creatures sharing a body plan and element take turns through these coats and crests
   const nth = [...BODY[sp.el].slice(0, index)].filter(k => k === plan).length;
   const base = [E.c2, mix(E.c2, '#e8e2d0', .42), mix(E.c2, '#000000', .42), mix(E.c2, E.c1, .65), mix(E.c2, '#8a1c1c', .5)][nth % 5];
